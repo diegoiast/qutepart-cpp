@@ -1470,6 +1470,14 @@ bool Qutepart::eventFilter(QObject *obj, QEvent *event) {
 }
 
 void Qutepart::keyPressEvent(QKeyEvent *event) {
+    // The custom handlers below write through QTextCursor, which bypasses
+    // QPlainTextEdit's own read-only filter. Hand locked editors straight to
+    // the base class before any of that code can run.
+    if (isReadOnly()) {
+        QPlainTextEdit::keyPressEvent(event);
+        return;
+    }
+
     // make action shortcuts override keyboard events (non-default Qt
     // behaviour)
     for (auto action : actions()) {
@@ -1839,7 +1847,7 @@ void Qutepart::keyPressEvent(QKeyEvent *event) {
 }
 
 void Qutepart::keyReleaseEvent(QKeyEvent *event) {
-    if (this->focusWidget() == this) {
+    if (this->focusWidget() == this && !isReadOnly()) {
         bool textTyped = false;
         if (!event->text().isEmpty()) {
             QChar ch = event->text()[0];
