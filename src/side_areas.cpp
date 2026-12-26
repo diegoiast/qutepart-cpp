@@ -310,6 +310,22 @@ void MarkArea::paintEvent(QPaintEvent *event) {
                 painter.drawPixmap(0, top, pixmap);
             }
 
+            if (state & BREAKPOINT_BIT) {
+                auto const size = width() * 0.7;
+                auto const margin = (width() - size) / 2;
+                painter.save();
+                painter.setRenderHint(QPainter::Antialiasing);
+                painter.setPen(Qt::NoPen);
+                auto color = qpart_->getColorForLineFlag(BREAKPOINT_BIT);
+                if (color.alpha() == 0) {
+                    // Only the line has no background, the breakpoint is still displayed
+                    color = qpart_->getColorForLineFlag(ERROR_BIT);
+                }
+                painter.setBrush(color);
+                painter.drawEllipse(QRectF(margin, top + margin, size, size));
+                painter.restore();
+            }
+
             if (state & BOOMARK_BIT) {
                 auto pixmap = getCachedIcon(bookmarkPixmap_, width(), scaledIconCache);
                 painter.drawPixmap(0, top, pixmap);
@@ -320,6 +336,18 @@ void MarkArea::paintEvent(QPaintEvent *event) {
         top += height;
         block = block.next();
     }
+}
+
+void MarkArea::mousePressEvent(QMouseEvent *event) {
+    if (event->button() == Qt::LeftButton && qpart_->markAreaCallback_) {
+        auto block = blockAt(event->pos());
+        if (block.isValid()) {
+            qpart_->markAreaCallback_(block.blockNumber());
+            event->accept();
+            return;
+        }
+    }
+    SideArea::mousePressEvent(event);
 }
 
 QPixmap MarkArea::getCachedIcon(QIcon icon, int targetSize, QHash<QString, QPixmap> &cache) {
@@ -908,7 +936,7 @@ void FoldingArea::paintEvent(QPaintEvent *event) {
     }
 }
 
-QTextBlock FoldingArea::blockAt(const QPoint &pos) const {
+QTextBlock SideArea::blockAt(const QPoint &pos) const {
     QTextBlock block = qpart_->firstVisibleBlock();
     if (!block.isValid()) {
         return QTextBlock();

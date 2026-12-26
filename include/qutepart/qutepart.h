@@ -500,6 +500,11 @@ class Qutepart : public QPlainTextEdit {
     inline void setCodeActionCallback(CodeActionCallback callback) {
         codeActionCallback_ = std::move(callback);
     }
+    /// Invoked when the mark area is clicked, with the line which was clicked.
+    using MarkAreaCallback = std::function<void(int lineNumber)>;
+    inline void setMarkAreaCallback(MarkAreaCallback callback) {
+        markAreaCallback_ = std::move(callback);
+    }
     void setLineMessage(int lineNumber, const QString &message);
 
     /// Attributed diagnostics, kept per line and tagged with the owner that
@@ -747,6 +752,7 @@ class Qutepart : public QPlainTextEdit {
     // cannot go stale on a line an edit has since moved.
     int codeActionLine_ = -1;
     CodeActionCallback codeActionCallback_;
+    MarkAreaCallback markAreaCallback_;
     CodeActionMark *codeActionMark_ = nullptr;
     Completer *completer_;
     FoldingArea *foldingArea_ = nullptr;
@@ -812,6 +818,7 @@ class Qutepart : public QPlainTextEdit {
     QAction *foldTopLevelAction_ = nullptr;
     QAction *unfoldAllAction_ = nullptr;
 
+    friend class SideArea;
     friend class LineNumberArea;
     friend class MarkArea;
     friend class FoldingArea;

@@ -43,6 +43,10 @@ namespace {
 // selection on the same line when the severity changes under it.
 constexpr int DiagnosticTintProperty = QTextFormat::UserProperty + 1;
 
+/// Marks the background of a breakpoint. In some themes it has the color of an error, so the
+/// color is not enough to know which one to remove.
+constexpr int BreakpointTintProperty = QTextFormat::UserProperty + 2;
+
 // Theme name for the availability mark. When the icon theme ships it, it wins over
 // the drawn bulb so the mark can be restyled without touching this code.
 constexpr auto CodeActionIconName = "data-code-action";
@@ -696,25 +700,33 @@ void Qutepart::modifyBlockFlag(int lineNumber, int bit, bool status, QColor back
     }
     setFlag(block, bit, status);
 
-    if (background != Qt::transparent) {
+    if (background.alpha() != 0) {
+        auto const isBreakpoint = bit == BREAKPOINT_BIT;
         QTextEdit::ExtraSelection selection;
         selection.format.setBackground(background);
         selection.format.setProperty(QTextFormat::FullWidthSelection, true);
         selection.cursor = QTextCursor(block);
         selection.cursor.clearSelection();
+        if (isBreakpoint) {
+            selection.format.setProperty(BreakpointTintProperty, true);
+        }
 
         // A line's tint belongs to the flags currently set on it, so the entry
         // is added or removed rather than appended to unconditionally. Appending
         // on every call - which is what this used to do - meant clearing a flag
         // left its background behind, and repeated set/clear cycles accumulated
         // selections until the line went solid.
-        auto const sameColourOnSameBlock = [&selection](const QTextEdit::ExtraSelection &one) {
-            return one.format.background() == selection.format.background() &&
+        auto const sameColourOnSameBlock = [&](const QTextEdit::ExtraSelection &one) {
+            return one.format.hasProperty(BreakpointTintProperty) == isBreakpoint &&
+                   one.format.background() == selection.format.background() &&
                    one.cursor.block() == selection.cursor.block();
         };
         auto out = persitentSelections;
         out.erase(std::remove_if(out.begin(), out.end(), sameColourOnSameBlock), out.end());
-        if (status) {
+        if (status && isBreakpoint) {
+            // Under the others: where the program stopped, and errors, are more important
+            out.prepend(selection);
+        } else if (status) {
             out.append(selection);
         }
         persitentSelections = out;
@@ -766,6 +778,7 @@ bool Qutepart::getLineBreakpoint(int lineNumber) const {
 }
 
 void Qutepart::setLineBreakpoint(int lineNumber, bool status) {
+    // A theme can have a transparent color, and then it is drawn only in the mark area
     modifyBlockFlag(lineNumber, BREAKPOINT_BIT, status, getColorForLineFlag(BREAKPOINT_BIT));
 }
 
@@ -817,11 +830,11 @@ void Qutepart::removeMetaData() {
         auto blockData = static_cast<TextBlockUserData *>(block.userData());
         if (blockData) {
             blockData->metaData.message.clear();
-            blockData->state = 0;
+            // Breakpoints belong to the user, and are not information about the file
+            blockData->state = blockState(block) & BREAKPOINT_BIT;
         }
     }
-    persitentSelections.clear();
-    updateExtraSelections();
+    fixLineFlagColors();
 }
 
 void Qutepart::showCallTip(const QString &text) { callTip_->showCallTip(text); }
@@ -1036,19 +1049,18 @@ auto Qutepart::getColorForLineFlag(int flag) -> QColor {
         }
         break;
 
-        // not tested yet
     case EXECUTING_BIT:
         if (theme && theme->getEditorColors().contains(Theme::Colors::MarkExecution)) {
             color = theme->getEditorColors().value(Theme::Colors::MarkExecution);
         } else {
-            color = QColor(dark ? 0x001050 : 0x0000ff);
+            color = QColor(dark ? 0x1f5130 : 0xb5efb5);
         }
         break;
     case BREAKPOINT_BIT:
         if (theme && theme->getEditorColors().contains(Theme::Colors::MarkBreakpointActive)) {
             color = theme->getEditorColors().value(Theme::Colors::MarkBreakpointActive);
         } else {
-            color = QColor(dark ? 0x500050 : 0xff00ff);
+            color = QColor(dark ? 0xa02828 : 0xff8a80);
         }
         break;
     default:
@@ -1068,14 +1080,18 @@ auto Qutepart::fixLineFlagColors() -> void {
         selection.cursor = cursor;
         selection.format.setProperty(QTextFormat::FullWidthSelection, true);
 
-        int flags[] = {BOOMARK_BIT, MODIFIED_BIT,   WARNING_BIT,  ERROR_BIT,
-                       INFO_BIT,    BREAKPOINT_BIT, EXECUTING_BIT};
+        int flags[] = {BREAKPOINT_BIT, BOOMARK_BIT, MODIFIED_BIT, WARNING_BIT,
+                       ERROR_BIT,      INFO_BIT,    EXECUTING_BIT};
         for (int flag : flags) {
             if (hasFlag(block, flag)) {
                 auto color = getColorForLineFlag(flag);
-                if (color != Qt::transparent) {
-                    selection.format.setBackground(color);
-                    persitentSelections.append(selection);
+                if (color.alpha() != 0) {
+                    auto tint = selection;
+                    tint.format.setBackground(color);
+                    if (flag == BREAKPOINT_BIT) {
+                        tint.format.setProperty(BreakpointTintProperty, true);
+                    }
+                    persitentSelections.append(tint);
                 }
             }
         }

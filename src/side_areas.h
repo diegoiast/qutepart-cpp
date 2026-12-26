@@ -30,6 +30,7 @@ class SideArea : public QWidget {
     virtual void wheelEvent(QWheelEvent *event) override;
     virtual void mouseMoveEvent(QMouseEvent *event) override;
     virtual void updateWidth() {}
+    QTextBlock blockAt(const QPoint &pos) const;
 
     Qutepart *qpart_;
     int lastHoeveredLine = -1;
@@ -64,6 +65,7 @@ class MarkArea : public SideArea {
 
   private:
     virtual void paintEvent(QPaintEvent *event) override;
+    virtual void mousePressEvent(QMouseEvent *event) override;
 
     QIcon bookmarkPixmap_;
     QHash<QString, QPixmap> scaledIconCache;
@@ -130,7 +132,6 @@ class FoldingArea : public SideArea {
     void mousePressEvent(QMouseEvent *event) override;
 
   private:
-    QTextBlock blockAt(const QPoint &pos) const;
     bool m_debugFolding = false;
 };
 
