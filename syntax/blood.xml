@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language name="Blood" version="1" kateversion="5.29" section="Sources" extensions="*.blood" author="Custom" license="MIT">
+  <highlighting>
+    <list name="keywords">
+      <item>fn</item>
+      <item>let</item>
+      <item>mut</item>
+      <item>move</item>
+      <item>defer</item>
+      <item>provide</item>
+      <item>match</item>
+      <item>if</item>
+      <item>else</item>
+      <item>return</item>
+      <item>struct</item>
+      <item>enum</item>
+      <item>type</item>
+      <item>pub</item>
+      <item>mod</item>
+      <item>use</item>
+    </list>
+    <list name="types">
+      <item>bool</item>
+      <item>char</item>
+      <item>str</item>
+      <item>String</item>
+      <item>u8</item>
+      <item>u16</item>
+      <item>u32</item>
+      <item>u64</item>
+      <item>i8</item>
+      <item>i16</item>
+      <item>i32</item>
+      <item>i64</item>
+      <item>f32</item>
+      <item>f64</item>
+      <item>usize</item>
+      <item>isize</item>
+      <item>Option</item>
+      <item>Result</item>
+    </list>
+    <contexts>
+      <context name="Normal" attribute="Normal Text" lineEndContext="#stay">
+        <DetectSpaces/>
+        <keyword attribute="Keyword" context="#stay" String="keywords"/>
+        <keyword attribute="Data Type" context="#stay" String="types"/>
+        <Detect2Chars attribute="Comment" context="LineComment" char="/" char1="/"/>
+        <Detect2Chars attribute="Comment" context="BlockComment" char="/" char1="*"/>
+        <DetectChar attribute="String" context="String" char="&quot;"/>
+        <Int attribute="Number" context="#stay"/>
+      </context>
+      <context name="LineComment" attribute="Comment" lineEndContext="#pop"/>
+      <context name="BlockComment" attribute="Comment" lineEndContext="#stay">
+        <Detect2Chars attribute="Comment" context="#pop" char="*" char1="/"/>
+      </context>
+      <context name="String" attribute="String" lineEndContext="#pop">
+        <HlCChar attribute="Char" context="#stay"/>
+        <DetectChar attribute="String" context="#pop" char="&quot;"/>
+      </context>
+    </contexts>
+    <itemDatas>
+      <itemData name="Normal Text" defStyleNum="dsNormal"/>
+      <itemData name="Keyword" defStyleNum="dsKeyword"/>
+      <itemData name="Data Type" defStyleNum="dsDataType"/>
+      <itemData name="Comment" defStyleNum="dsComment"/>
+      <itemData name="String" defStyleNum="dsString"/>
+      <itemData name="Char" defStyleNum="dsChar"/>
+      <itemData name="Number" defStyleNum="dsDecVal"/>
+    </itemDatas>
+  </highlighting>
+  <general>
+    <comments>
+      <comment name="singleLine" start="//"/>
+      <comment name="multiLine" start="/*" end="*/"/>
+    </comments>
+    <folding indentationsensitive="0"/>
+  </general>
+</language>
